@@ -113,7 +113,8 @@ export class AccountStore {
     const updated: AccountProfile = {
       displayName: profile.displayName,
       uuid: profile.uuid,
-      xuid: refreshed.xuid ?? profile.xuid,
+      xuid: refreshed.xuid !== undefined && refreshed.xuid.length > 0
+        ? refreshed.xuid : profile.xuid,
       mcTokenExpiresAtMs: refreshed.mcTokenExpiresAtMs ?? Date.now() + 86400 * 1000
     };
     await AccountStore.saveActiveAccount(updated, refreshed);

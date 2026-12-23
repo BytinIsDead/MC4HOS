@@ -13,6 +13,8 @@ import {
   KEY_SELECTED_VERSION, KEY_RAM_MB, KEY_ACCOUNT_NAME, KEY_ACCOUNT_READY, KEY_DEMO_MODE,
   clampRam, maxDeviceRamMb
 } from '../common/AppState';
+import { isSnowDay } from '../core/snow/SnowDay';
+import { SnowFall } from '../ui/SnowFall.ets';
 
 /**
  * Main dashboard: account card, version picker, RAM slider, launch progress
@@ -29,16 +31,22 @@ export struct HomeTab {
   @State versions: Array<VersionEntry> = [];
   @State progress: LaunchProgress = { phase: 'idle', message: '' };
   @State launching: boolean = false;
+  @State manifestError: string = '';
+  @State snowDay: boolean = false;
   private navStack: NavPathStack | null = null;
   private progressListener: ((p: LaunchProgress) => void) | null = null;
 
   aboutToAppear(): void {
     this.ramMb = clampRam(this.ramMb);
+    this.snowDay = isSnowDay(new Date());
     VersionManifestInstance.load().then((entries: Array<VersionEntry>) => {
+      this.manifestError = '';
       this.versions = entries.filter((e: VersionEntry) => e.type === 'release');
       if (this.selectedVersion.length === 0 && this.versions.length > 0) {
         this.selectedVersion = this.versions[0].id;
       }
+    }).catch((err: Error) => {
+      this.manifestError = `Version list unavailable: ${err.message}`;
     });
     const listener: (p: LaunchProgress) => void = (p: LaunchProgress) => {
       this.progress = p;
@@ -66,15 +74,22 @@ export struct HomeTab {
     this.launching = true;
     // Launch resolves once the JVM thread has been spawned; jump to the game
     // view so the user sees the surface + console immediately.
-    const ok: boolean = await GameLauncher.launch(this.selectedVersion);
-    if (ok) {
-      GameLauncherPushBridge.push();
-    } else {
+    try {
+      const ok: boolean = await GameLauncher.launch(this.selectedVersion);
+      if (ok) {
+        GameLauncherPushBridge.push();
+      } else {
+        this.launching = false;
+      }
+    } catch (err) {
+      const e = err as Error;
       this.launching = false;
+      this.progress = { phase: 'failed', message: e.message };
     }
   }
 
   build() {
+    Stack() {
     Scroll() {
       GridRow({ columns: { sm: 4, md: 8, lg: 12 }, gutter: 12 }) {
       GridCol({ span: { sm: 4, md: 8, lg: 12 } }) {
@@ -86,7 +101,16 @@ export struct HomeTab {
             .width('100%')
             .textAlign(TextAlign.Start)
             .margin({ top: 16 })
+          if (this.manifestError.length > 0) {
+            Text(this.manifestError)
+              .fontSize(12)
+              .fontColor('#D35F5F')
+              .width('100%')
+              .textAlign(TextAlign.Start)
+              .margin({ top: 4 })
+          }
         }
+        .width('100%')
       }
 
       // Account card
@@ -210,6 +234,15 @@ export struct HomeTab {
       .padding({ left: 16, right: 16, bottom: 16 })
     }
     .scrollBar(BarState.Auto)
+    .width('100%')
+    .height('100%')
+
+    if (this.snowDay) {
+      SnowFall()
+        .width('100%')
+        .height('100%')
+    }
+    }
     .width('100%')
     .height('100%')
   }
