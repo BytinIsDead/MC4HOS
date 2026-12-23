@@ -57,7 +57,9 @@ Before committing any code, native, resource or configuration change:
    path, and smoke-test the core flows (runtime selection and launch).
 5. Include the device/emulator model, API version, steps and result in the PR
    description. "It compiles" and "CI passed" are not testing.
-
+6. When Opening a pull request ALWAYS PROVIDE PHOTOGRAPHIC EVIDENCE(Screenshots)
+   OF THE TESTING to see if your actually functions and what exactly changed
+   
 Documentation-only commits are exempt from device testing but still must pass
 the header and config checks. If you cannot test, **do not commit** — ask a
 maintainer or another contributor to test first.
