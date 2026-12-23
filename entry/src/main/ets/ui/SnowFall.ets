@@ -8,8 +8,8 @@
  */
 
 /**
- * Light snow layer drawn over the Home tab only on December 25. It takes no
- * touch input, so scrolling and buttons underneath keep working.
+ * Snow layer drawn over the Home tab only on December 25. It takes no touch
+ * input, so scrolling and buttons underneath keep working.
  */
 
 interface SnowFlake {
@@ -26,7 +26,7 @@ const FLAKE_COUNT: number = 18;
 const TICK_MS: number = 80;
 
 @Component
-export struct ChristmasSnow {
+export struct SnowFall {
   @State flakes: Array<SnowFlake> = [];
   private timer: number = -1;
 
