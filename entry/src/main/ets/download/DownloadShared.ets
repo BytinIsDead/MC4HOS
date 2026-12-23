@@ -116,7 +116,8 @@ export async function verifyChecksum(path: string, spec: DownloadSpec): Promise<
     return `size mismatch: expected ${spec.sizeBytes}, got ${stat.size}`;
   }
   if (spec.sha1 === undefined || spec.sha1.length === 0) {
-    return spec.sizeBytes === undefined ? 'no checksum or size metadata' : null;
+    return spec.sizeBytes === undefined || spec.sizeBytes <= 0
+      ? 'no checksum or size metadata' : null;
   }
   if (!/^[0-9a-f]{40}$/i.test(spec.sha1)) {
     return `invalid sha1 metadata: ${spec.sha1}`;

@@ -13,6 +13,8 @@ import {
   KEY_SELECTED_VERSION, KEY_RAM_MB, KEY_ACCOUNT_NAME, KEY_ACCOUNT_READY, KEY_DEMO_MODE,
   clampRam, maxDeviceRamMb
 } from '../common/AppState';
+import { christmasBannerText, christmasWishes, nextWishIndex } from '../core/holiday/HolidayEvent';
+import { ChristmasSnow } from '../ui/ChristmasSnow.ets';
 
 /**
  * Main dashboard: account card, version picker, RAM slider, launch progress
@@ -29,16 +31,24 @@ export struct HomeTab {
   @State versions: Array<VersionEntry> = [];
   @State progress: LaunchProgress = { phase: 'idle', message: '' };
   @State launching: boolean = false;
+  @State manifestError: string = '';
+  @State holidayBanner: string = '';
+  @State wishIndex: number = -1;
+  @State wishText: string = '';
   private navStack: NavPathStack | null = null;
   private progressListener: ((p: LaunchProgress) => void) | null = null;
 
   aboutToAppear(): void {
     this.ramMb = clampRam(this.ramMb);
+    this.holidayBanner = christmasBannerText(new Date());
     VersionManifestInstance.load().then((entries: Array<VersionEntry>) => {
+      this.manifestError = '';
       this.versions = entries.filter((e: VersionEntry) => e.type === 'release');
       if (this.selectedVersion.length === 0 && this.versions.length > 0) {
         this.selectedVersion = this.versions[0].id;
       }
+    }).catch((err: Error) => {
+      this.manifestError = `Version list unavailable: ${err.message}`;
     });
     const listener: (p: LaunchProgress) => void = (p: LaunchProgress) => {
       this.progress = p;
@@ -66,19 +76,63 @@ export struct HomeTab {
     this.launching = true;
     // Launch resolves once the JVM thread has been spawned; jump to the game
     // view so the user sees the surface + console immediately.
-    const ok: boolean = await GameLauncher.launch(this.selectedVersion);
-    if (ok) {
-      GameLauncherPushBridge.push();
-    } else {
+    try {
+      const ok: boolean = await GameLauncher.launch(this.selectedVersion);
+      if (ok) {
+        GameLauncherPushBridge.push();
+      } else {
+        this.launching = false;
+      }
+    } catch (err) {
+      const e = err as Error;
       this.launching = false;
+      this.progress = { phase: 'failed', message: e.message };
+    }
+  }
+
+  private openGift(): void {
+    const wishes: Array<string> = christmasWishes();
+    this.wishIndex = nextWishIndex(this.wishIndex, wishes.length);
+    if (this.wishIndex >= 0) {
+      this.wishText = wishes[this.wishIndex];
     }
   }
 
   build() {
+    Stack() {
     Scroll() {
       GridRow({ columns: { sm: 4, md: 8, lg: 12 }, gutter: 12 }) {
       GridCol({ span: { sm: 4, md: 8, lg: 12 } }) {
         Column() {
+          if (this.holidayBanner.length > 0) {
+            Column() {
+              Text(this.holidayBanner)
+                .fontSize(13)
+                .fontColor('#FFFFFF')
+                .width('100%')
+              Button(this.wishIndex < 0 ? 'Open your gift 🎁' : 'Another gift 🎁')
+                .height(34)
+                .fontSize(12)
+                .backgroundColor('#B33A3A')
+                .margin({ top: 8 })
+                .onClick(() => {
+                  this.openGift();
+                })
+              if (this.wishText.length > 0) {
+                Text(this.wishText)
+                  .fontSize(12)
+                  .fontColor('#FFE9A8')
+                  .width('100%')
+                  .margin({ top: 8 })
+              }
+            }
+            .width('100%')
+            .padding(12)
+            .borderRadius(10)
+            .backgroundColor('#2E5A3A')
+            .margin({ top: 12 })
+            .alignItems(HorizontalAlign.Start)
+          }
           Text('MC4HOS')
             .fontSize(26)
             .fontWeight(FontWeight.Bold)
@@ -86,7 +140,16 @@ export struct HomeTab {
             .width('100%')
             .textAlign(TextAlign.Start)
             .margin({ top: 16 })
+          if (this.manifestError.length > 0) {
+            Text(this.manifestError)
+              .fontSize(12)
+              .fontColor('#D35F5F')
+              .width('100%')
+              .textAlign(TextAlign.Start)
+              .margin({ top: 4 })
+          }
         }
+        .width('100%')
       }
 
       // Account card
@@ -210,6 +273,15 @@ export struct HomeTab {
       .padding({ left: 16, right: 16, bottom: 16 })
     }
     .scrollBar(BarState.Auto)
+    .width('100%')
+    .height('100%')
+
+    if (this.holidayBanner.length > 0) {
+      ChristmasSnow()
+        .width('100%')
+        .height('100%')
+    }
+    }
     .width('100%')
     .height('100%')
   }

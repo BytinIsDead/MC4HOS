@@ -277,7 +277,8 @@ export struct SettingsPage {
           if (this.jdkStatus.length > 0) {
             Text(this.jdkStatus)
               .fontSize(12)
-              .fontColor(this.jdkStatus.startsWith('JDK import failed') ? '#E57373' : '#63C36A')
+              .fontColor(this.jdkStatus.startsWith('JDK import failed') ||
+                this.jdkStatus.startsWith('Import error') ? '#E57373' : '#63C36A')
               .width('100%')
               .margin({ top: 6 })
           }
@@ -350,7 +351,8 @@ export struct SettingsPage {
           if (this.deployStatus.length > 0) {
             Text(this.deployStatus)
               .fontSize(12)
-              .fontColor('#63C36A')
+              .fontColor(this.deployStatus.indexOf('failed') >= 0 ||
+                this.deployStatus.indexOf('Cannot') >= 0 ? '#D35F5F' : '#63C36A')
               .width('100%')
               .margin({ top: 6 })
           }
