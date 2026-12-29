@@ -113,20 +113,21 @@ export class VersionManifest {
    * refreshing from the network in the background.
    */
   public async load(refreshNetwork: boolean = true): Promise<Array<VersionEntry>> {
-    if (fs.accessSync(Paths.manifestCachePath())) {
-      try {
-        const cached: string = fs.readTextSync(Paths.manifestCachePath());
+    const cachePath: string = Paths.manifestCachePath();
+    try {
+      if (await fs.access(cachePath)) {
+        const cached: string = await fs.readText(cachePath);
         if (this.parseManifest(cached)) {
           Logger.info(TAG, `manifest cache: ${this.entries.length} versions`);
         }
-      } catch (err) {
-        Logger.warn(TAG, `manifest cache unreadable: ${(err as Error).message}`);
       }
+    } catch (err) {
+      Logger.warn(TAG, `manifest cache unreadable: ${(err as Error).message}`);
     }
     if (refreshNetwork || this.entries.length === 0) {
       const resp = await getJson(MANIFEST_URL);
       if (resp.ok && this.parseManifest(resp.body)) {
-        Paths.writeTextFileSync(Paths.manifestCachePath(), resp.body);
+        Paths.writeTextFileSync(cachePath, resp.body);
         Logger.info(TAG, `manifest fetched: ${this.entries.length} versions`);
       } else {
         Logger.warn(TAG, `manifest refresh failed: HTTP ${resp.code}`);

@@ -332,27 +332,30 @@ export class JavaRuntimeManager {
   }
 
   /** Copies a rawfile range into a sandbox file, chunked. */
-  private static copyRawAsset(raw: resourceManager.RawFileDescriptor,
-    destPath: string): boolean {
-    const out = fs.openSync(destPath,
-      fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+  private static async copyRawAsset(raw: resourceManager.RawFileDescriptor,
+    destPath: string): Promise<boolean> {
     const buffer: ArrayBuffer = new ArrayBuffer(1024 * 1024);
     let copied: number = 0;
+    const out: fs.File = await fs.open(destPath,
+      fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
     try {
       while (copied < raw.length) {
         const want: number = Math.min(buffer.byteLength, raw.length - copied);
-        const read: number = fs.readSync(raw.fd, buffer, {
+        const read: number = await fs.read(raw.fd, buffer, {
           offset: raw.offset + copied,
           length: want
         });
         if (read <= 0) {
           break;
         }
-        fs.writeSync(out.fd, buffer, { offset: copied, length: read });
+        const written: number = await fs.write(out.fd, buffer, { offset: copied, length: read });
+        if (written !== read) {
+          return false;
+        }
         copied += read;
       }
     } finally {
-      fs.closeSync(out);
+      await fs.close(out);
     }
     return copied === raw.length;
   }
@@ -404,7 +407,7 @@ export class JavaRuntimeManager {
       const rm = getContext().resourceManager;
       const raw: resourceManager.RawFileDescriptor = rm.getRawFdSync(asset);
       try {
-        if (!JavaRuntimeManager.copyRawAsset(raw, zipPath)) {
+        if (!(await JavaRuntimeManager.copyRawAsset(raw, zipPath))) {
           Logger.error(TAG, `bundled runtime ${asset} is truncated`);
           if (fs.accessSync(zipPath)) {
             fs.unlinkSync(zipPath);

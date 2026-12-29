@@ -77,17 +77,17 @@ export function specLabel(spec: DownloadSpec): string {
 
 async function digestHexOf(path: string, algorithm: string): Promise<string> {
   const md: cryptoFramework.Md = cryptoFramework.createMd(algorithm);
-  const stat: fs.Stat = fs.statSync(path);
+  const stat: fs.Stat = await fs.stat(path);
   const buf: ArrayBuffer = new ArrayBuffer(1024 * 512);
-  const fd: number = fs.openSync(path, fs.OpenMode.READ_ONLY).fd;
+  const file: fs.File = await fs.open(path, fs.OpenMode.READ_ONLY);
   try {
     for (let offset = 0; offset < stat.size; offset += buf.byteLength) {
       const toRead: number = Math.min(buf.byteLength, stat.size - offset);
-      const len: number = fs.readSync(fd, buf, { offset: offset, length: toRead });
+      const len: number = await fs.read(file.fd, buf, { offset: offset, length: toRead });
       await md.update({ data: new Uint8Array(buf.slice(0, len)) });
     }
   } finally {
-    fs.closeSync(fd);
+    await fs.close(file);
   }
   const digest: cryptoFramework.DataBlob = await md.digest();
   const bytes: Uint8Array = digest.data;

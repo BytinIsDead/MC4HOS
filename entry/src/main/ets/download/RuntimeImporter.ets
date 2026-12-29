@@ -120,14 +120,17 @@ export class RuntimeImporter {
   }
 
   private static async copyFromUri(uri: string, destZip: string): Promise<void> {
-    const source: fs.File = fs.openSync(uri, fs.OpenMode.READ_ONLY);
-    const dest: fs.File = fs.openSync(destZip,
-      fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+    const source: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY);
     try {
-      await fs.copyFile(source.fd, dest.fd);
+      const dest: fs.File = await fs.open(destZip,
+        fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      try {
+        await fs.copyFile(source.fd, dest.fd);
+      } finally {
+        await fs.close(dest);
+      }
     } finally {
-      fs.closeSync(source);
-      fs.closeSync(dest);
+      await fs.close(source);
     }
   }
 
